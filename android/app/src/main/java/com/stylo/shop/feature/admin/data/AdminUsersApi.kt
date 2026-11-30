@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -18,15 +19,36 @@ interface AdminUsersApi {
         @Query("limit") limit: Int = 20,
     ): AdminUserPageDto
 
+    @POST("admin/users")
+    suspend fun createUser(@Body body: CreateAdminUserRequest): AdminUserDto
+
     @PATCH("admin/users/{id}/status")
     suspend fun updateStatus(
         @Path("id") id: Long,
         @Body body: UpdateAdminUserStatusRequest,
     ): AdminUserDto
+
+    @PATCH("admin/users/{id}/role")
+    suspend fun updateRole(
+        @Path("id") id: Long,
+        @Body body: UpdateAdminUserRoleRequest,
+    ): AdminUserDto
 }
 
 @Serializable
+data class CreateAdminUserRequest(
+    val email: String,
+    val password: String,
+    val fullName: String,
+    val phone: String? = null,
+    val role: String,
+)
+
+@Serializable
 data class UpdateAdminUserStatusRequest(val status: String)
+
+@Serializable
+data class UpdateAdminUserRoleRequest(val role: String)
 
 @Serializable
 data class AdminUserPageDto(

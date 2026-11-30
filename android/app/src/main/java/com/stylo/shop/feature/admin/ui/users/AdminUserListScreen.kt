@@ -1,6 +1,7 @@
 package com.stylo.shop.feature.admin.ui.users
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +20,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -62,13 +67,16 @@ import com.stylo.shop.core.ui.components.StyloFilterChip
 
 @Composable
 fun AdminUserListScreen(
+    currentUserId: Long,
     onBack: () -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AdminUserListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingDisable by remember { mutableStateOf<AdminUser?>(null) }
+    var roleTarget by remember { mutableStateOf<AdminUser?>(null) }
 
     UiEffectHost(effects = viewModel.effects, snackbarHostState = snackbarHostState)
 
@@ -88,6 +96,15 @@ fun AdminUserListScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Button(
+                onClick = onAdd,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            ) {
+                Text(stringResource(R.string.admin_user_add))
+            }
+
             Text(
                 text = if (state.usersState is UiState.Loading) {
                     ""
@@ -146,6 +163,8 @@ fun AdminUserListScreen(
                     UserRows(
                         users = usersState.data,
                         state = state,
+                        currentUserId = currentUserId,
+                        onChangeRole = { roleTarget = it },
                         onDisable = { pendingDisable = it },
                         onEnable = { viewModel.setDisabled(it, disabled = false) },
                         onLoadMore = viewModel::loadMore,
@@ -169,6 +188,18 @@ fun AdminUserListScreen(
             onDismiss = { pendingDisable = null },
         )
     }
+
+    roleTarget?.let { user ->
+        RolePickerDialog(
+            user = user,
+            busy = state.updatingUserId == user.id,
+            onConfirm = { role ->
+                roleTarget = null
+                viewModel.setRole(user, role)
+            },
+            onDismiss = { roleTarget = null },
+        )
+    }
 }
 
 @Composable
@@ -181,9 +212,62 @@ private fun statusFilterLabel(filter: AdminUserStatusFilter): String = stringRes
 )
 
 @Composable
+private fun RolePickerDialog(
+    user: AdminUser,
+    busy: Boolean,
+    onConfirm: (UserRole) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var selected by remember(user.id) { mutableStateOf(user.role) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.admin_user_role_title, user.fullName)) },
+        text = {
+            Column {
+                UserRole.entries.forEach { role ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = selected == role,
+                                onClick = { selected = role },
+                                role = Role.RadioButton,
+                            )
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected == role, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(roleLabel(role)))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selected) }, enabled = !busy) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+private fun roleLabel(role: UserRole): Int = when (role) {
+    UserRole.ADMIN -> R.string.admin_user_role_admin
+    UserRole.STAFF -> R.string.admin_user_role_staff
+    UserRole.CUSTOMER -> R.string.admin_user_role_customer
+}
+
+@Composable
 private fun UserRows(
     users: List<AdminUser>,
     state: AdminUserListUiState,
+    currentUserId: Long,
+    onChangeRole: (AdminUser) -> Unit,
     onDisable: (AdminUser) -> Unit,
     onEnable: (AdminUser) -> Unit,
     onLoadMore: () -> Unit,
@@ -202,6 +286,12 @@ private fun UserRows(
         if (shouldLoadMore && state.hasMore) onLoadMore()
     }
 
+    // New users sort to the top; a keyed LazyColumn would otherwise keep the old first row in
+    // place, leaving the account just created above the viewport.
+    LaunchedEffect(state.total) {
+        if (state.total > 0) listState.animateScrollToItem(0)
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -215,6 +305,8 @@ private fun UserRows(
                 user = user,
                 updating = state.updatingUserId == user.id,
                 actionsEnabled = state.updatingUserId == null,
+                canChangeRole = user.id != currentUserId,
+                onChangeRole = { onChangeRole(user) },
                 onDisable = { onDisable(user) },
                 onEnable = { onEnable(user) },
             )
@@ -261,6 +353,8 @@ private fun UserRow(
     user: AdminUser,
     updating: Boolean,
     actionsEnabled: Boolean,
+    canChangeRole: Boolean,
+    onChangeRole: () -> Unit,
     onDisable: () -> Unit,
     onEnable: () -> Unit,
 ) {
@@ -310,6 +404,7 @@ private fun UserRow(
                     text = stringResource(
                         when (user.role) {
                             UserRole.ADMIN -> R.string.admin_user_role_admin
+                            UserRole.STAFF -> R.string.admin_user_role_staff
                             UserRole.CUSTOMER -> R.string.admin_user_role_customer
                         },
                     ),
@@ -333,6 +428,12 @@ private fun UserRow(
                         StyloTone.Neutral
                     },
                 )
+                TextButton(
+                    onClick = onChangeRole,
+                    enabled = actionsEnabled && canChangeRole,
+                ) {
+                    Text(stringResource(R.string.admin_user_role_change))
+                }
                 TextButton(
                     onClick = if (user.status == AdminUserStatus.ACTIVE) onDisable else onEnable,
                     enabled = actionsEnabled,

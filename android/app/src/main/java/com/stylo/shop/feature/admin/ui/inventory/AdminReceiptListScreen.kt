@@ -49,6 +49,7 @@ import com.stylo.shop.core.ui.components.StyloListSkeleton
 
 @Composable
 fun AdminReceiptListScreen(
+    permissions: Set<String>,
     onSelectTab: (AdminTab) -> Unit,
     onOpenTaxonomy: () -> Unit,
     onOpenUsers: () -> Unit,
@@ -70,6 +71,7 @@ fun AdminReceiptListScreen(
     AdminScaffold(
         selectedTab = AdminTab.INVENTORY,
         title = stringResource(R.string.admin_receipts_title),
+        permissions = permissions,
         onSelectTab = onSelectTab,
         onOpenTaxonomy = onOpenTaxonomy,
         onOpenUsers = onOpenUsers,

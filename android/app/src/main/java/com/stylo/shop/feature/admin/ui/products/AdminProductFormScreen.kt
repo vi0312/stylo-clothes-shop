@@ -104,6 +104,7 @@ import androidx.compose.foundation.layout.heightIn
 @Composable
 fun AdminProductFormScreen(
     productId: Long?,
+    canDeleteProduct: Boolean,
     onBack: () -> Unit,
     onOpenReceipt: () -> Unit,
     viewModel: AdminProductFormViewModel = hiltViewModel(),
@@ -163,6 +164,7 @@ fun AdminProductFormScreen(
                 ProductFormContent(
                     state = state,
                     padding = padding,
+                    canDeleteProduct = canDeleteProduct,
                     onNameChange = viewModel::onNameChange,
                     onDescriptionChange = viewModel::onDescriptionChange,
                     onCategoryChange = viewModel::onCategoryChange,
@@ -237,6 +239,7 @@ fun AdminProductFormScreen(
 private fun ProductFormContent(
     state: AdminProductFormUiState,
     padding: PaddingValues,
+    canDeleteProduct: Boolean,
     onNameChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onCategoryChange: (Long) -> Unit,
@@ -383,19 +386,21 @@ private fun ProductFormContent(
 
             Spacer(Modifier.height(16.dp))
 
-            OutlinedButton(
-                onClick = onRequestDeleteProduct,
-                enabled = !state.saving,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            ) {
-                Text(stringResource(R.string.admin_product_delete))
+            if (canDeleteProduct) {
+                OutlinedButton(
+                    onClick = onRequestDeleteProduct,
+                    enabled = !state.saving,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                ) {
+                    Text(stringResource(R.string.admin_product_delete))
+                }
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
         }
     }
 }

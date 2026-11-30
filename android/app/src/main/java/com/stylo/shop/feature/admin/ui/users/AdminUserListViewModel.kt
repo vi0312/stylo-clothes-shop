@@ -3,6 +3,7 @@ package com.stylo.shop.feature.admin.ui.users
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stylo.shop.R
+import com.stylo.shop.core.model.UserRole
 import com.stylo.shop.core.network.ApiError
 import com.stylo.shop.core.network.ApiResult
 import com.stylo.shop.core.ui.UiEffect
@@ -178,6 +179,27 @@ class AdminUserListViewModel @Inject constructor(
                     _uiState.update { it.copy(updatingUserId = null) }
                     _effects.send(UiEffect.ShowError(result.error))
                     loadUsers(page = 1, showLoading = false)
+                }
+            }
+        }
+    }
+
+    fun setRole(user: AdminUser, role: UserRole) {
+        if (user.role == role) return
+        if (_uiState.value.updatingUserId != null) return
+
+        _uiState.update { it.copy(updatingUserId = user.id) }
+        viewModelScope.launch {
+            when (val result = repository.updateRole(user.id, role)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(updatingUserId = null) }
+                    _effects.send(UiEffect.ShowMessageRes(R.string.admin_user_role_changed))
+                    loadUsers(page = 1, showLoading = false)
+                }
+
+                is ApiResult.Failure -> {
+                    _uiState.update { it.copy(updatingUserId = null) }
+                    _effects.send(UiEffect.ShowError(result.error))
                 }
             }
         }

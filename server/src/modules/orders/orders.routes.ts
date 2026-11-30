@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { currentUser, requireAuth } from '../../middleware/auth.js'
-import { requireRole } from '../../middleware/requireRole.js'
+import { requirePermission } from '../../middleware/requirePermission.js'
 import { parseBody, parseParams, parseQuery } from '../../middleware/validate.js'
 import {
   cancelOrderSchema,
@@ -40,20 +40,29 @@ ordersRouter.post('/orders/:id/cancel', async (request, response) => {
 
 export const adminOrdersRouter = Router()
 
-adminOrdersRouter.use('/admin/orders', requireAuth, requireRole('ADMIN'))
+adminOrdersRouter.use('/admin/orders', requireAuth)
 
-adminOrdersRouter.get('/admin/orders', async (request, response) => {
-  const query = parseQuery(listAdminOrdersQuerySchema, request)
-  response.json(await ordersService.listAdminOrders(query))
-})
+adminOrdersRouter.get(
+  '/admin/orders',
+  requirePermission('ORDER_READ'),
+  async (request, response) => {
+    const query = parseQuery(listAdminOrdersQuerySchema, request)
+    response.json(await ordersService.listAdminOrders(query))
+  })
 
-adminOrdersRouter.get('/admin/orders/:id', async (request, response) => {
-  const { id } = parseParams(orderParamsSchema, request)
-  response.json(await ordersService.getAdminOrder(id))
-})
+adminOrdersRouter.get(
+  '/admin/orders/:id',
+  requirePermission('ORDER_READ'),
+  async (request, response) => {
+    const { id } = parseParams(orderParamsSchema, request)
+    response.json(await ordersService.getAdminOrder(id))
+  })
 
-adminOrdersRouter.patch('/admin/orders/:id/status', async (request, response) => {
-  const { id } = parseParams(orderParamsSchema, request)
-  const input = parseBody(changeOrderStatusSchema, request)
-  response.json(await ordersService.changeOrderStatus(id, input.status, input.reason))
-})
+adminOrdersRouter.patch(
+  '/admin/orders/:id/status',
+  requirePermission('ORDER_WRITE'),
+  async (request, response) => {
+    const { id } = parseParams(orderParamsSchema, request)
+    const input = parseBody(changeOrderStatusSchema, request)
+    response.json(await ordersService.changeOrderStatus(id, input.status, input.reason))
+  })

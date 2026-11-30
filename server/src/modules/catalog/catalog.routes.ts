@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { productImageUpload } from '../../middleware/upload.js'
 import { requireAuth } from '../../middleware/auth.js'
-import { requireRole } from '../../middleware/requireRole.js'
+import { requirePermission } from '../../middleware/requirePermission.js'
 import { parseBody, parseParams, parseQuery } from '../../middleware/validate.js'
 import {
   createBrandSchema,
@@ -44,84 +44,137 @@ catalogRouter.get('/catalog/filters', async (_request, response) => {
   response.json(filters)
 })
 
-adminCatalogRouter.use('/admin', requireAuth, requireRole('ADMIN'))
+adminCatalogRouter.use('/admin', requireAuth)
 
-adminCatalogRouter.get('/admin/categories', async (request, response) => {
-  const query = parseQuery(adminListQuerySchema, request)
-  response.json(await adminService.listTaxonomy('category', query))
-})
+adminCatalogRouter.get(
+  '/admin/categories',
+  requirePermission('TAXONOMY_READ'),
+  async (request, response) => {
+    const query = parseQuery(adminListQuerySchema, request)
+    response.json(await adminService.listTaxonomy('category', query))
+  },
+)
 
-adminCatalogRouter.post('/admin/categories', async (request, response) => {
-  const input = parseBody(createCategorySchema, request)
-  const category = await adminService.createTaxonomy('category', input)
-  response.status(201).json(category)
-})
+adminCatalogRouter.post(
+  '/admin/categories',
+  requirePermission('TAXONOMY_WRITE'),
+  async (request, response) => {
+    const input = parseBody(createCategorySchema, request)
+    const category = await adminService.createTaxonomy('category', input)
+    response.status(201).json(category)
+  },
+)
 
-adminCatalogRouter.patch('/admin/categories/:id', async (request, response) => {
-  const params = parseParams(idParamsSchema, request)
-  const patch = parseBody(patchCategorySchema, request)
-  response.json(await adminService.patchTaxonomy('category', params.id, patch))
-})
+adminCatalogRouter.patch(
+  '/admin/categories/:id',
+  requirePermission('TAXONOMY_WRITE'),
+  async (request, response) => {
+    const params = parseParams(idParamsSchema, request)
+    const patch = parseBody(patchCategorySchema, request)
+    response.json(await adminService.patchTaxonomy('category', params.id, patch))
+  },
+)
 
-adminCatalogRouter.delete('/admin/categories/:id', async (request, response) => {
-  const params = parseParams(idParamsSchema, request)
-  await adminService.deleteTaxonomy('category', params.id)
-  response.status(204).end()
-})
+adminCatalogRouter.delete(
+  '/admin/categories/:id',
+  requirePermission('TAXONOMY_WRITE'),
+  async (request, response) => {
+    const params = parseParams(idParamsSchema, request)
+    await adminService.deleteTaxonomy('category', params.id)
+    response.status(204).end()
+  },
+)
 
-adminCatalogRouter.get('/admin/brands', async (request, response) => {
-  const query = parseQuery(adminListQuerySchema, request)
-  response.json(await adminService.listTaxonomy('brand', query))
-})
+adminCatalogRouter.get(
+  '/admin/brands',
+  requirePermission('TAXONOMY_READ'),
+  async (request, response) => {
+    const query = parseQuery(adminListQuerySchema, request)
+    response.json(await adminService.listTaxonomy('brand', query))
+  },
+)
 
-adminCatalogRouter.post('/admin/brands', async (request, response) => {
-  const input = parseBody(createBrandSchema, request)
-  const brand = await adminService.createTaxonomy('brand', input)
-  response.status(201).json(brand)
-})
+adminCatalogRouter.post(
+  '/admin/brands',
+  requirePermission('TAXONOMY_WRITE'),
+  async (request, response) => {
+    const input = parseBody(createBrandSchema, request)
+    const brand = await adminService.createTaxonomy('brand', input)
+    response.status(201).json(brand)
+  },
+)
 
-adminCatalogRouter.patch('/admin/brands/:id', async (request, response) => {
-  const params = parseParams(idParamsSchema, request)
-  const patch = parseBody(patchBrandSchema, request)
-  response.json(await adminService.patchTaxonomy('brand', params.id, patch))
-})
+adminCatalogRouter.patch(
+  '/admin/brands/:id',
+  requirePermission('TAXONOMY_WRITE'),
+  async (request, response) => {
+    const params = parseParams(idParamsSchema, request)
+    const patch = parseBody(patchBrandSchema, request)
+    response.json(await adminService.patchTaxonomy('brand', params.id, patch))
+  },
+)
 
-adminCatalogRouter.delete('/admin/brands/:id', async (request, response) => {
-  const params = parseParams(idParamsSchema, request)
-  await adminService.deleteTaxonomy('brand', params.id)
-  response.status(204).end()
-})
+adminCatalogRouter.delete(
+  '/admin/brands/:id',
+  requirePermission('TAXONOMY_WRITE'),
+  async (request, response) => {
+    const params = parseParams(idParamsSchema, request)
+    await adminService.deleteTaxonomy('brand', params.id)
+    response.status(204).end()
+  },
+)
 
-adminCatalogRouter.get('/admin/products', async (request, response) => {
-  const query = parseQuery(adminProductListQuerySchema, request)
-  response.json(await adminService.listAdminProducts(query))
-})
+adminCatalogRouter.get(
+  '/admin/products',
+  requirePermission('PRODUCT_READ'),
+  async (request, response) => {
+    const query = parseQuery(adminProductListQuerySchema, request)
+    response.json(await adminService.listAdminProducts(query))
+  },
+)
 
-adminCatalogRouter.post('/admin/products', async (request, response) => {
-  const input = parseBody(createProductSchema, request)
-  const product = await adminService.createProduct(input)
-  response.status(201).json(product)
-})
+adminCatalogRouter.post(
+  '/admin/products',
+  requirePermission('PRODUCT_WRITE'),
+  async (request, response) => {
+    const input = parseBody(createProductSchema, request)
+    const product = await adminService.createProduct(input)
+    response.status(201).json(product)
+  },
+)
 
-adminCatalogRouter.get('/admin/products/:id', async (request, response) => {
-  const params = parseParams(productParamsSchema, request)
-  response.json(await adminService.getAdminProductDetail(params.id))
-})
+adminCatalogRouter.get(
+  '/admin/products/:id',
+  requirePermission('PRODUCT_READ'),
+  async (request, response) => {
+    const params = parseParams(productParamsSchema, request)
+    response.json(await adminService.getAdminProductDetail(params.id))
+  },
+)
 
-adminCatalogRouter.patch('/admin/products/:id', async (request, response) => {
-  const params = parseParams(productParamsSchema, request)
-  const patch = parseBody(patchProductSchema, request)
-  response.json(await adminService.patchProduct(params.id, patch))
-})
+adminCatalogRouter.patch(
+  '/admin/products/:id',
+  requirePermission('PRODUCT_WRITE'),
+  async (request, response) => {
+    const params = parseParams(productParamsSchema, request)
+    const patch = parseBody(patchProductSchema, request)
+    response.json(await adminService.patchProduct(params.id, patch))
+  },
+)
 
-adminCatalogRouter.delete('/admin/products/:id', async (request, response) => {
-  const params = parseParams(productParamsSchema, request)
-  await adminService.deleteProductSafely(params.id)
-  response.status(204).end()
-})
+adminCatalogRouter.delete(
+  '/admin/products/:id',
+  requirePermission('PRODUCT_DELETE'),
+  async (request, response) => {
+    const params = parseParams(productParamsSchema, request)
+    await adminService.deleteProductSafely(params.id)
+    response.status(204).end()
+  },
+)
 
 adminCatalogRouter.post(
   '/admin/products/:id/images',
+  requirePermission('PRODUCT_WRITE'),
   productImageUpload.single('file'),
   async (request, response) => {
     const params = parseParams(productParamsSchema, request)
@@ -130,32 +183,52 @@ adminCatalogRouter.post(
   },
 )
 
-adminCatalogRouter.delete('/admin/products/:id/images/:imageId', async (request, response) => {
-  const params = parseParams(productImageParamsSchema, request)
-  await adminService.removeProductImage(params.id, params.imageId)
-  response.status(204).end()
-})
+adminCatalogRouter.delete(
+  '/admin/products/:id/images/:imageId',
+  requirePermission('PRODUCT_WRITE'),
+  async (request, response) => {
+    const params = parseParams(productImageParamsSchema, request)
+    await adminService.removeProductImage(params.id, params.imageId)
+    response.status(204).end()
+  },
+)
 
-adminCatalogRouter.get('/admin/variants', async (request, response) => {
-  const query = parseQuery(adminVariantSearchQuerySchema, request)
-  response.json({ items: await adminService.searchAdminVariants(query) })
-})
+adminCatalogRouter.get(
+  '/admin/variants',
+  requirePermission('PRODUCT_READ'),
+  async (request, response) => {
+    const query = parseQuery(adminVariantSearchQuerySchema, request)
+    response.json({ items: await adminService.searchAdminVariants(query) })
+  },
+)
 
-adminCatalogRouter.post('/admin/products/:id/variants', async (request, response) => {
-  const params = parseParams(productParamsSchema, request)
-  const input = parseBody(createVariantSchema, request)
-  const variant = await adminService.createVariant(params.id, input)
-  response.status(201).json(variant)
-})
+adminCatalogRouter.post(
+  '/admin/products/:id/variants',
+  requirePermission('PRODUCT_WRITE'),
+  async (request, response) => {
+    const params = parseParams(productParamsSchema, request)
+    const input = parseBody(createVariantSchema, request)
+    const variant = await adminService.createVariant(params.id, input)
+    response.status(201).json(variant)
+  },
+)
 
-adminCatalogRouter.patch('/admin/variants/:id', async (request, response) => {
-  const params = parseParams(idParamsSchema, request)
-  const patch = parseBody(patchVariantSchema, request)
-  response.json(await adminService.patchVariant(params.id, patch))
-})
+adminCatalogRouter.patch(
+  '/admin/variants/:id',
+  requirePermission('PRODUCT_WRITE'),
+  async (request, response) => {
+    const params = parseParams(idParamsSchema, request)
+    const patch = parseBody(patchVariantSchema, request)
+    response.json(await adminService.patchVariant(params.id, patch))
+  },
+)
 
-adminCatalogRouter.delete('/admin/variants/:id', async (request, response) => {
-  const params = parseParams(idParamsSchema, request)
-  await adminService.deleteVariantSafely(params.id)
-  response.status(204).end()
-})
+adminCatalogRouter.delete(
+  '/admin/variants/:id',
+  requirePermission('PRODUCT_WRITE'),
+  async (request, response) => {
+    const params = parseParams(idParamsSchema, request)
+    await adminService.deleteVariantSafely(params.id)
+    response.status(204).end()
+  },
+)

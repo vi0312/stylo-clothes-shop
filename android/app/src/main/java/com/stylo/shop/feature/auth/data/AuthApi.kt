@@ -84,6 +84,7 @@ data class UserDto(
     val fullName: String,
     val phone: String? = null,
     val role: String,
+    val permissions: List<String> = emptyList(),
 )
 
 fun UserDto.toUser(): User = User(
@@ -93,7 +94,9 @@ fun UserDto.toUser(): User = User(
     phone = phone,
     role = when (role.uppercase()) {
         "ADMIN" -> UserRole.ADMIN
+        "STAFF" -> UserRole.STAFF
         "CUSTOMER" -> UserRole.CUSTOMER
         else -> throw IllegalArgumentException("Unknown role $role")
     },
+    permissions = permissions.toSet(),
 )

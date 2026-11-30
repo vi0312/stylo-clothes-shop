@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 const userStatusValues = ['ACTIVE', 'DISABLED'] as const
-const roleValues = ['CUSTOMER', 'ADMIN'] as const
+const roleValues = ['CUSTOMER', 'STAFF', 'ADMIN'] as const
+const adminCreatedRoleValues = ['STAFF', 'ADMIN'] as const
 
 export const adminUserListQuerySchema = z
   .object({
@@ -45,3 +46,19 @@ export const patchUserStatusSchema = z.strictObject({
 })
 
 export type PatchUserStatusInput = z.infer<typeof patchUserStatusSchema>
+
+export const createAdminUserSchema = z.strictObject({
+  email: z.email().max(255),
+  password: z.string().min(8).max(100),
+  fullName: z.string().min(1).max(100),
+  phone: z.string().max(20).optional(),
+  role: z.enum(adminCreatedRoleValues),
+})
+
+export type CreateAdminUserInput = z.infer<typeof createAdminUserSchema>
+
+export const patchUserRoleSchema = z.strictObject({
+  role: z.enum(roleValues),
+})
+
+export type PatchUserRoleInput = z.infer<typeof patchUserRoleSchema>

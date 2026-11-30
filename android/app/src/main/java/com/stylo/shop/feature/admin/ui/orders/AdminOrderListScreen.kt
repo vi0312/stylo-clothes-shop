@@ -54,6 +54,7 @@ import com.stylo.shop.core.ui.components.StyloFilterChip
 
 @Composable
 fun AdminOrderListScreen(
+    permissions: Set<String>,
     onOpenOrder: (Long) -> Unit,
     onSelectTab: (AdminTab) -> Unit,
     onOpenTaxonomy: () -> Unit,
@@ -74,6 +75,7 @@ fun AdminOrderListScreen(
     AdminScaffold(
         selectedTab = AdminTab.ORDERS,
         title = stringResource(R.string.admin_orders_title),
+        permissions = permissions,
         onSelectTab = onSelectTab,
         onOpenTaxonomy = onOpenTaxonomy,
         onOpenUsers = onOpenUsers,

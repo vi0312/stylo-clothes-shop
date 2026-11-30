@@ -61,6 +61,7 @@ class AdminProductFormCreateTest {
             StyloTheme {
                 AdminProductFormScreen(
                     productId = null,
+                    canDeleteProduct = true,
                     onBack = {},
                     onOpenReceipt = { receiptOpened = true },
                     viewModel = viewModel,
@@ -102,6 +103,7 @@ class AdminProductFormCreateTest {
             StyloTheme {
                 AdminProductFormScreen(
                     productId = 5L,
+                    canDeleteProduct = true,
                     onBack = {},
                     onOpenReceipt = {},
                     viewModel = viewModel,

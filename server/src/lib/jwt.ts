@@ -13,7 +13,7 @@ const headerSchema = z.object({ alg: z.literal('HS256'), typ: z.literal('JWT').o
 
 const payloadSchema = z.object({
   sub: z.number().int().positive(),
-  role: z.enum(['CUSTOMER', 'ADMIN']),
+  role: z.enum(['CUSTOMER', 'STAFF', 'ADMIN']),
   iat: z.number().int().optional(),
   exp: z.number().int(),
 })

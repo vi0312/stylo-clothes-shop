@@ -71,6 +71,7 @@ import com.stylo.shop.core.ui.components.StyloFilterChip
 
 @Composable
 fun AdminProductListScreen(
+    permissions: Set<String>,
     onAdd: () -> Unit,
     onEdit: (Long) -> Unit,
     onSelectTab: (AdminTab) -> Unit,
@@ -89,6 +90,7 @@ fun AdminProductListScreen(
     AdminScaffold(
         selectedTab = AdminTab.PRODUCTS,
         title = stringResource(R.string.admin_tab_products),
+        permissions = permissions,
         onSelectTab = onSelectTab,
         onOpenTaxonomy = onOpenTaxonomy,
         onOpenUsers = onOpenUsers,

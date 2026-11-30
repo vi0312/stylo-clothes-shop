@@ -6,6 +6,7 @@ import com.stylo.shop.feature.admin.data.AdminUsersRepository
 import com.stylo.shop.feature.admin.model.AdminUser
 import com.stylo.shop.feature.admin.model.AdminUserQuery
 import com.stylo.shop.feature.admin.model.AdminUserStatus
+import com.stylo.shop.feature.admin.model.NewAdminUser
 import com.stylo.shop.feature.admin.model.Paginated
 
 fun testAdminUser(
@@ -33,11 +34,15 @@ class FakeAdminUsersRepository(
         ),
     ),
     var updateResult: ApiResult<AdminUser> = ApiResult.Success(testAdminUser()),
+    var createResult: ApiResult<AdminUser> = ApiResult.Success(testAdminUser(role = UserRole.STAFF)),
+    var roleResult: ApiResult<AdminUser> = ApiResult.Success(testAdminUser(role = UserRole.STAFF)),
 ) : AdminUsersRepository {
 
     private val pageResults = pageResults.toMutableList()
     val queries = mutableListOf<AdminUserQuery>()
     val updates = mutableListOf<Pair<Long, AdminUserStatus>>()
+    val creates = mutableListOf<NewAdminUser>()
+    val roleUpdates = mutableListOf<Pair<Long, UserRole>>()
 
     override suspend fun listUsers(query: AdminUserQuery): ApiResult<Paginated<AdminUser>> {
         queries += query
@@ -52,5 +57,15 @@ class FakeAdminUsersRepository(
     ): ApiResult<AdminUser> {
         updates += userId to status
         return updateResult
+    }
+
+    override suspend fun createUser(input: NewAdminUser): ApiResult<AdminUser> {
+        creates += input
+        return createResult
+    }
+
+    override suspend fun updateRole(userId: Long, role: UserRole): ApiResult<AdminUser> {
+        roleUpdates += userId to role
+        return roleResult
     }
 }

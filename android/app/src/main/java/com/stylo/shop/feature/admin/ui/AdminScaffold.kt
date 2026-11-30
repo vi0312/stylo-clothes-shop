@@ -44,27 +44,31 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.stylo.shop.core.model.Permission
 import com.stylo.shop.core.ui.components.StyloConfirmDialog
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 
-enum class AdminTab {
-    DASHBOARD,
-    ORDERS,
-    PRODUCTS,
-    INVENTORY,
+enum class AdminTab(val permission: String) {
+    DASHBOARD(Permission.REPORT_READ),
+    ORDERS(Permission.ORDER_READ),
+    PRODUCTS(Permission.PRODUCT_READ),
+    INVENTORY(Permission.INVENTORY_READ),
 }
 
 /**
  * Shared admin chrome: four operational tabs on the bottom bar, the remaining management
  * destinations (taxonomy, users, reports, logout) in a navigation drawer — Material 3 puts more
  * than five destinations in a drawer rather than hiding them behind an overflow menu.
+ * Tabs and drawer entries are filtered by the caller's permissions, so a staff account sees the
+ * work queue without the money screens.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScaffold(
     selectedTab: AdminTab,
     title: String,
+    permissions: Set<String>,
     onSelectTab: (AdminTab) -> Unit,
     onOpenTaxonomy: () -> Unit,
     onOpenUsers: () -> Unit,
@@ -91,30 +95,36 @@ fun AdminScaffold(
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(Modifier.height(8.dp))
-                DrawerEntry(
-                    icon = Icons.AutoMirrored.Filled.List,
-                    label = stringResource(R.string.admin_menu_taxonomy),
-                    onClick = {
-                        scope.launch { drawerState.close() }
-                        onOpenTaxonomy()
-                    },
-                )
-                DrawerEntry(
-                    icon = Icons.Filled.Person,
-                    label = stringResource(R.string.admin_menu_users),
-                    onClick = {
-                        scope.launch { drawerState.close() }
-                        onOpenUsers()
-                    },
-                )
-                DrawerEntry(
-                    icon = Icons.Filled.DateRange,
-                    label = stringResource(R.string.admin_menu_reports),
-                    onClick = {
-                        scope.launch { drawerState.close() }
-                        onOpenReports()
-                    },
-                )
+                if (Permission.TAXONOMY_WRITE in permissions) {
+                    DrawerEntry(
+                        icon = Icons.AutoMirrored.Filled.List,
+                        label = stringResource(R.string.admin_menu_taxonomy),
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            onOpenTaxonomy()
+                        },
+                    )
+                }
+                if (Permission.USER_READ in permissions) {
+                    DrawerEntry(
+                        icon = Icons.Filled.Person,
+                        label = stringResource(R.string.admin_menu_users),
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            onOpenUsers()
+                        },
+                    )
+                }
+                if (Permission.REPORT_READ in permissions) {
+                    DrawerEntry(
+                        icon = Icons.Filled.DateRange,
+                        label = stringResource(R.string.admin_menu_reports),
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            onOpenReports()
+                        },
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 DrawerEntry(
@@ -149,36 +159,44 @@ fun AdminScaffold(
             },
             bottomBar = {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    NavigationBarItem(
-                        selected = selectedTab == AdminTab.DASHBOARD,
-                        onClick = { onSelectTab(AdminTab.DASHBOARD) },
-                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                        label = { Text(stringResource(R.string.admin_tab_dashboard)) },
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == AdminTab.ORDERS,
-                        onClick = { onSelectTab(AdminTab.ORDERS) },
-                        icon = {
-                            Icon(Icons.AutoMirrored.Filled.List, contentDescription = null)
-                        },
-                        label = { Text(stringResource(R.string.admin_tab_orders)) },
-                        modifier = Modifier.testTag(UiTags.AdminOrdersTab),
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == AdminTab.PRODUCTS,
-                        onClick = { onSelectTab(AdminTab.PRODUCTS) },
-                        icon = { Icon(Icons.Filled.ShoppingCart, contentDescription = null) },
-                        label = { Text(stringResource(R.string.admin_tab_products)) },
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == AdminTab.INVENTORY,
-                        onClick = { onSelectTab(AdminTab.INVENTORY) },
-                        // material-icons-core has no warehouse glyph: Build (operations) keeps the
-                        // inventory tab visually distinct from the orders list.
-                        icon = { Icon(Icons.Filled.Build, contentDescription = null) },
-                        label = { Text(stringResource(R.string.admin_tab_inventory)) },
-                        modifier = Modifier.testTag(UiTags.AdminInventoryTab),
-                    )
+                    if (AdminTab.DASHBOARD.permission in permissions) {
+                        NavigationBarItem(
+                            selected = selectedTab == AdminTab.DASHBOARD,
+                            onClick = { onSelectTab(AdminTab.DASHBOARD) },
+                            icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                            label = { Text(stringResource(R.string.admin_tab_dashboard)) },
+                        )
+                    }
+                    if (AdminTab.ORDERS.permission in permissions) {
+                        NavigationBarItem(
+                            selected = selectedTab == AdminTab.ORDERS,
+                            onClick = { onSelectTab(AdminTab.ORDERS) },
+                            icon = {
+                                Icon(Icons.AutoMirrored.Filled.List, contentDescription = null)
+                            },
+                            label = { Text(stringResource(R.string.admin_tab_orders)) },
+                            modifier = Modifier.testTag(UiTags.AdminOrdersTab),
+                        )
+                    }
+                    if (AdminTab.PRODUCTS.permission in permissions) {
+                        NavigationBarItem(
+                            selected = selectedTab == AdminTab.PRODUCTS,
+                            onClick = { onSelectTab(AdminTab.PRODUCTS) },
+                            icon = { Icon(Icons.Filled.ShoppingCart, contentDescription = null) },
+                            label = { Text(stringResource(R.string.admin_tab_products)) },
+                        )
+                    }
+                    if (AdminTab.INVENTORY.permission in permissions) {
+                        NavigationBarItem(
+                            selected = selectedTab == AdminTab.INVENTORY,
+                            onClick = { onSelectTab(AdminTab.INVENTORY) },
+                            // material-icons-core has no warehouse glyph: Build (operations) keeps the
+                            // inventory tab visually distinct from the orders list.
+                            icon = { Icon(Icons.Filled.Build, contentDescription = null) },
+                            label = { Text(stringResource(R.string.admin_tab_inventory)) },
+                            modifier = Modifier.testTag(UiTags.AdminInventoryTab),
+                        )
+                    }
                 }
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },

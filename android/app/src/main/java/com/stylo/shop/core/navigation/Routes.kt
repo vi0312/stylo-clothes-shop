@@ -53,6 +53,9 @@ data class AdminProductEditRoute(val productId: Long)
 data object AdminUsersRoute
 
 @Serializable
+data object AdminUserCreateRoute
+
+@Serializable
 data object AdminReportsRoute
 
 @Serializable

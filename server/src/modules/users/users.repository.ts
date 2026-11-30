@@ -1,4 +1,4 @@
-import type { Prisma, UserStatus } from '../../generated/prisma/client.js'
+import type { Prisma, Role, UserStatus } from '../../generated/prisma/client.js'
 import { prisma } from '../../lib/prisma.js'
 import { publicUserSelect, type PublicUserRow } from '../auth/auth.repository.js'
 import type { AdminUserListQuery } from './users.schema.js'
@@ -36,6 +36,34 @@ export async function listUsers(
   ])
 
   return { users, total }
+}
+
+export function findUserById(
+  id: number,
+): Promise<{ id: number; role: Role; status: UserStatus } | null> {
+  return prisma.user.findUnique({
+    where: { id },
+    select: { id: true, role: true, status: true },
+  })
+}
+
+export interface NewAdminUser {
+  email: string
+  passwordHash: string
+  fullName: string
+  phone: string | null
+  role: 'STAFF' | 'ADMIN'
+}
+
+export function createUser(user: NewAdminUser): Promise<PublicUserRow> {
+  return prisma.user.create({ data: user, select: publicUserSelect })
+}
+
+export async function setUserRole(id: number, role: Role): Promise<PublicUserRow | null> {
+  const existing = await prisma.user.findUnique({ where: { id }, select: { id: true } })
+  if (!existing) return null
+
+  return prisma.user.update({ where: { id }, data: { role }, select: publicUserSelect })
 }
 
 /**

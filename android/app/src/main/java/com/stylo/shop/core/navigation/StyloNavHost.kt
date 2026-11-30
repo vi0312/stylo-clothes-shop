@@ -38,6 +38,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.stylo.shop.R
+import com.stylo.shop.core.model.Permission
 import com.stylo.shop.core.model.User
 import com.stylo.shop.core.model.UserRole
 import com.stylo.shop.core.storage.SessionState
@@ -52,6 +53,7 @@ import com.stylo.shop.feature.admin.ui.orders.AdminOrderDetailScreen
 import com.stylo.shop.feature.admin.ui.orders.AdminOrderListScreen
 import com.stylo.shop.feature.admin.ui.taxonomy.AdminTaxonomyScreen
 import com.stylo.shop.feature.admin.ui.reports.AdminReportsScreen
+import com.stylo.shop.feature.admin.ui.users.AdminUserCreateScreen
 import com.stylo.shop.feature.admin.ui.users.AdminUserListScreen
 import com.stylo.shop.feature.auth.ui.AuthMode
 import com.stylo.shop.feature.auth.ui.AuthScreen
@@ -97,7 +99,7 @@ private fun SessionNavHost(
     modifier: Modifier = Modifier,
 ) {
     val startDestination: Any = when (user?.role) {
-        UserRole.ADMIN -> AdminGraph
+        UserRole.STAFF, UserRole.ADMIN -> AdminGraph
         // Guests browse Home/Catalog; the guarded tabs send them to Login first.
         UserRole.CUSTOMER, null -> CustomerGraph
     }
@@ -287,10 +289,18 @@ private fun SessionNavHost(
             }
             // The admin graph only exists for an admin session: no destination can render a
             // blank page while the session is being torn down.
-            if (currentUser?.role == UserRole.ADMIN) {
-                navigation<AdminGraph>(startDestination = AdminDashboardRoute) {
+            if (currentUser?.role == UserRole.ADMIN || currentUser?.role == UserRole.STAFF) {
+                navigation<AdminGraph>(
+                    // Staff have no financial dashboard, so their graph starts on the work queue.
+                    startDestination = if (currentUser?.can(Permission.REPORT_READ) == true) {
+                        AdminDashboardRoute
+                    } else {
+                        AdminOrdersRoute
+                    },
+                ) {
                     composable<AdminDashboardRoute> {
                         AdminDashboardScreen(
+                            permissions = currentUser?.permissions.orEmpty(),
                             onSelectTab = { tab -> navController.navigateAdminTab(tab) },
                             onOpenTaxonomy = { navController.navigate(AdminTaxonomyRoute) },
                             onOpenUsers = { navController.navigate(AdminUsersRoute) },
@@ -303,6 +313,7 @@ private fun SessionNavHost(
                     }
                     composable<AdminProductsRoute> {
                         AdminProductListScreen(
+                            permissions = currentUser?.permissions.orEmpty(),
                             onAdd = { navController.navigate(AdminProductCreateRoute) },
                             onEdit = { productId ->
                                 navController.navigate(AdminProductEditRoute(productId))
@@ -317,6 +328,7 @@ private fun SessionNavHost(
                     composable<AdminProductCreateRoute> {
                         AdminProductFormScreen(
                             productId = null,
+                            canDeleteProduct = currentUser?.can(Permission.PRODUCT_DELETE) == true,
                             onBack = { navController.popBackStack() },
                             onOpenReceipt = { navController.navigate(AdminReceiptCreateRoute) },
                         )
@@ -325,12 +337,14 @@ private fun SessionNavHost(
                         val route = backStackEntry.toRoute<AdminProductEditRoute>()
                         AdminProductFormScreen(
                             productId = route.productId,
+                            canDeleteProduct = currentUser?.can(Permission.PRODUCT_DELETE) == true,
                             onBack = { navController.popBackStack() },
                             onOpenReceipt = { navController.navigate(AdminReceiptCreateRoute) },
                         )
                     }
                     composable<AdminOrdersRoute> {
                         AdminOrderListScreen(
+                            permissions = currentUser?.permissions.orEmpty(),
                             onOpenOrder = { orderId ->
                                 navController.navigate(AdminOrderDetailRoute(orderId))
                             },
@@ -346,6 +360,7 @@ private fun SessionNavHost(
                     }
                     composable<AdminInventoryRoute> {
                         AdminReceiptListScreen(
+                            permissions = currentUser?.permissions.orEmpty(),
                             onSelectTab = { tab -> navController.navigateAdminTab(tab) },
                             onOpenTaxonomy = { navController.navigate(AdminTaxonomyRoute) },
                             onOpenUsers = { navController.navigate(AdminUsersRoute) },
@@ -371,7 +386,14 @@ private fun SessionNavHost(
                         AdminReceiptDetailScreen(onBack = { navController.popBackStack() })
                     }
                     composable<AdminUsersRoute> {
-                        AdminUserListScreen(onBack = { navController.popBackStack() })
+                        AdminUserListScreen(
+                            currentUserId = currentUser?.id ?: 0L,
+                            onBack = { navController.popBackStack() },
+                            onAdd = { navController.navigate(AdminUserCreateRoute) },
+                        )
+                    }
+                    composable<AdminUserCreateRoute> {
+                        AdminUserCreateScreen(onBack = { navController.popBackStack() })
                     }
                     composable<AdminReportsRoute> {
                         AdminReportsScreen(onBack = { navController.popBackStack() })
@@ -431,7 +453,8 @@ private fun NavHostController.navigateAdminTab(tab: AdminTab) {
     }
     navigate(destination) {
         // Same save/restore contract as the customer tabs: filters and scroll survive a tab switch.
-        popUpTo<AdminDashboardRoute> {
+        // Anchored to the graph, not the dashboard: staff have no dashboard destination.
+        popUpTo<AdminGraph> {
             inclusive = false
             saveState = true
         }

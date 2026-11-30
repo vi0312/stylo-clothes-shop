@@ -64,6 +64,7 @@ private val dashboardDatePattern = DateTimeFormatter.ofPattern("dd/MM/yyyy", Loc
 
 @Composable
 fun AdminDashboardScreen(
+    permissions: Set<String>,
     onSelectTab: (AdminTab) -> Unit,
     onOpenTaxonomy: () -> Unit,
     onOpenUsers: () -> Unit,
@@ -79,6 +80,7 @@ fun AdminDashboardScreen(
     AdminScaffold(
         selectedTab = AdminTab.DASHBOARD,
         title = stringResource(R.string.admin_tab_dashboard),
+        permissions = permissions,
         onSelectTab = onSelectTab,
         onOpenTaxonomy = onOpenTaxonomy,
         onOpenUsers = onOpenUsers,

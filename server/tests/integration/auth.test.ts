@@ -7,7 +7,7 @@ import { hashRefreshToken } from '../../src/lib/refreshToken.js'
 import { prisma } from '../../src/lib/prisma.js'
 import { errorHandler } from '../../src/middleware/error.js'
 import { requireAuth } from '../../src/middleware/auth.js'
-import { requireRole } from '../../src/middleware/requireRole.js'
+import { requirePermission } from '../../src/middleware/requirePermission.js'
 import { resetDb } from '../helpers/resetDb.js'
 import { createUser } from '../factories/user.js'
 
@@ -44,6 +44,7 @@ describe('POST /auth/register', () => {
         fullName: 'Nguyễn Văn An',
         phone: '0901234567',
         role: 'CUSTOMER',
+        permissions: [],
         status: 'ACTIVE',
         createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
         updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
@@ -284,15 +285,16 @@ describe('role guard', () => {
   guardedApp.get(
     '/admin/probe',
     requireAuth,
-    requireRole('ADMIN'),
+    requirePermission('USER_READ'),
     (_request, response) => {
       response.json({ ok: true })
     },
   )
   guardedApp.use(errorHandler)
 
-  it('allows an admin, forbids a customer and rejects a missing token', async () => {
+  it('allows an admin, forbids a staff and a customer, and rejects a missing token', async () => {
     const admin = await createUser({ role: 'ADMIN' })
+    const staff = await createUser({ role: 'STAFF' })
     const customer = await createUser({ role: 'CUSTOMER' })
 
     const allowed = await request(guardedApp)
@@ -300,11 +302,13 @@ describe('role guard', () => {
       .set('Authorization', `Bearer ${signAccessToken(admin.id, admin.role)}`)
     expect(allowed.status).toBe(200)
 
-    const forbidden = await request(guardedApp)
-      .get('/admin/probe')
-      .set('Authorization', `Bearer ${signAccessToken(customer.id, customer.role)}`)
-    expect(forbidden.status).toBe(403)
-    expect(forbidden.body.error.code).toBe('FORBIDDEN')
+    for (const user of [staff, customer]) {
+      const forbidden = await request(guardedApp)
+        .get('/admin/probe')
+        .set('Authorization', `Bearer ${signAccessToken(user.id, user.role)}`)
+      expect(forbidden.status).toBe(403)
+      expect(forbidden.body.error.code).toBe('FORBIDDEN')
+    }
 
     const missing = await request(guardedApp).get('/admin/probe')
     expect(missing.status).toBe(401)
@@ -347,6 +351,7 @@ describe('admin users', () => {
         fullName: 'Trần Bình',
         phone: '0912345678',
         role: 'CUSTOMER',
+        permissions: [],
         status: 'ACTIVE',
       }),
     ])

@@ -23,6 +23,14 @@ data class AdminUser(
     val createdAt: String,
 )
 
+data class NewAdminUser(
+    val email: String,
+    val password: String,
+    val fullName: String,
+    val phone: String?,
+    val role: UserRole,
+)
+
 data class AdminUserQuery(
     val q: String? = null,
     val status: AdminUserStatus? = null,
