@@ -4,9 +4,12 @@ Thuật ngữ dùng trong Stylo. Cột **Code** là tên dùng trong code, API v
 
 | Thuật ngữ | Code | Nghĩa | Ghi chú |
 |---|---|---|---|
-| Người dùng | `User` | Tài khoản đăng nhập của app | Một bảng, một vai trò; admin tạo bằng seed |
+| Người dùng | `User` | Tài khoản đăng nhập của app | Một bảng, một vai trò; admin đầu tiên do seed tạo, tài khoản nhân viên do quản trị tạo trong app |
 | Khách | `Role.CUSTOMER` | Vai trò mua hàng | Xem sản phẩm không cần đăng nhập; giỏ và đơn cần đăng nhập |
-| Quản trị | `Role.ADMIN` | Vai trò quản lý | Không tự đăng ký trong app |
+| Nhân viên | `Role.STAFF` | Vai trò vận hành của cửa hàng | Đơn hàng, sản phẩm, kho, danh mục (chỉ đọc); không thấy doanh thu, không xoá sản phẩm, không quản lý tài khoản |
+| Quản trị | `Role.ADMIN` | Vai trò quản lý | Không tự đăng ký trong app; toàn quyền, là người duy nhất tạo/đổi vai trò tài khoản |
+| Quyền | `Permission` | Mã năng lực server cấp cho một vai trò | VD `PRODUCT_WRITE`; server trả trong `user.permissions`, app chỉ ẩn/hiện theo mã đó |
+| Ma trận quyền | `ROLE_PERMISSIONS` | Bảng role → quyền khai báo một chỗ trong code server | Nguồn sự thật duy nhất; xem ADR 0004 |
 | Khách vãng lai | `Guest` | Người chưa đăng nhập | Không phải row trong DB |
 | Địa chỉ giao hàng | `Address` | Địa chỉ nhận hàng của khách | Nhiều địa chỉ, đúng một mặc định; đơn lưu snapshot, không FK tới `Address` |
 | Sản phẩm | `Product` | Mặt hàng trừu tượng, không bán trực tiếp | Có nhiều variant; ẩn bằng `status = INACTIVE`; xoá sản phẩm đã phát sinh đơn/phiếu nhập là xoá mềm qua `deletedAt` (xem ADR 0003) |
@@ -72,3 +75,4 @@ không hardcode, và **không** để tên model (`Variant`, `size`, `color`) l�
 | `ProductVariant` tồn thấp (dashboard) | "Biến thể tồn thấp" | Dashboard KPI, báo cáo | "Variant tồn thấp" |
 | Giá | `Formatters.money` → `289.000 ₫` (NBSP trước ₫) | Mọi nơi | "289k", "289.000đ" không NBSP, dấu "-" làm khoảng giá (dùng "–") |
 | `PasswordResetToken` | "Mã xác nhận"; luồng "Quên mật khẩu" → "Đặt lại mật khẩu" | Màn đặt lại mật khẩu | "OTP", "code", "Mã PIN" |
+| `Role.STAFF` | "Nhân viên" | Danh sách người dùng, hộp chọn vai trò, form thêm nhân viên | "Staff", "Nhân viên bán hàng" |
