@@ -133,11 +133,15 @@ function npmInvocation(args) {
   return WIN ? { command: [NPM, ...args].join(' '), args: [] } : { command: NPM, args }
 }
 
+function npm(args) {
+  const invocation = npmInvocation(args)
+  run(invocation.command, invocation.args, { cwd: SERVER_DIR, shell: WIN })
+}
+
 function npmRun(script, extra = []) {
   const args = ['run', script]
   if (extra.length > 0) args.push('--', ...extra)
-  const invocation = npmInvocation(args)
-  run(invocation.command, invocation.args, { cwd: SERVER_DIR, shell: WIN })
+  npm(args)
 }
 
 function readDotEnv(file) {
@@ -351,7 +355,7 @@ function ensureDependencies() {
   const stamp = path.join(nodeModules, '.package-lock.json')
   if (options.install || !existsSync(stamp)) {
     step('Cài dependency server (npm install)')
-    npmRun('install')
+    npm(['install'])
   } else {
     note('server/node_modules đã có; bỏ qua npm install (dùng --install để chạy lại).')
   }
