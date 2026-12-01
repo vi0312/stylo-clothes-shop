@@ -66,6 +66,7 @@ import com.stylo.shop.core.ui.UiState
 import com.stylo.shop.core.ui.UiTags
 import com.stylo.shop.core.ui.theme.statusColors
 import com.stylo.shop.feature.catalog.model.ProductDetail
+import com.stylo.shop.feature.catalog.model.ProductImage
 import com.stylo.shop.feature.catalog.ui.components.ColorSelector
 import com.stylo.shop.feature.catalog.ui.components.SizeSelector
 import com.stylo.shop.core.ui.components.StyloErrorState
@@ -225,7 +226,11 @@ private fun ProductDetailContent(
             .verticalScroll(rememberScrollState()),
     ) {
         // 1:1 Gallery with dots indicator (docs/ui.md)
-        GallerySection(product = product)
+        GallerySection(
+            images = state.galleryImages,
+            productName = product.name,
+            selectedColor = state.selectedColor,
+        )
 
         Column(modifier = Modifier.padding(20.dp)) {
             // Brand & Category
@@ -373,10 +378,20 @@ private fun ProductDetailContent(
 }
 
 @Composable
-private fun GallerySection(product: ProductDetail) {
-    val images = product.images
+private fun GallerySection(
+    images: List<ProductImage>,
+    productName: String,
+    selectedColor: String?,
+) {
     if (images.isNotEmpty()) {
         val pagerState = rememberPagerState(pageCount = { images.size })
+        // A new colour brings a new gallery; show its first image instead of keeping the old page.
+        LaunchedEffect(selectedColor, images.size) {
+            if (pagerState.currentPage != 0) {
+                pagerState.scrollToPage(0)
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -391,7 +406,7 @@ private fun GallerySection(product: ProductDetail) {
                 val imageUrl = ApiClient.absoluteUrl(BuildConfig.API_BASE_URL, image.url)
                 AsyncImage(
                     model = imageUrl,
-                    contentDescription = product.name,
+                    contentDescription = productName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -433,7 +448,7 @@ private fun GallerySection(product: ProductDetail) {
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = product.name,
+                text = productName,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,

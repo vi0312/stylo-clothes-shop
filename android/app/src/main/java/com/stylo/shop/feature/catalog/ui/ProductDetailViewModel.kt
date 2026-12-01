@@ -9,6 +9,7 @@ import com.stylo.shop.core.ui.UiState
 import com.stylo.shop.feature.cart.data.CartRepository
 import com.stylo.shop.feature.catalog.data.CatalogRepository
 import com.stylo.shop.feature.catalog.model.ProductDetail
+import com.stylo.shop.feature.catalog.model.ProductImage
 import com.stylo.shop.feature.catalog.model.ProductVariant
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -34,6 +35,8 @@ data class ProductDetailUiState(
     val selectedVariant: ProductVariant? = null,
     val availableColors: List<String> = emptyList(),
     val availableSizes: List<SizeItemState> = emptyList(),
+    /** Images for the selected colour: its own image first, then shared images, deduplicated. */
+    val galleryImages: List<ProductImage> = emptyList(),
     val stock: Int = 0,
     val isOutOfStock: Boolean = false,
     val isCtaEnabled: Boolean = false,
@@ -209,6 +212,23 @@ class ProductDetailViewModel @Inject constructor(
         return variants.find { it.color == color && it.size == size }
     }
 
+    /**
+     * A colour's own image leads, followed by shared images. The same file can back several rows
+     * (seeded products reuse one photo for every colour), so identical URLs collapse into one page.
+     */
+    private fun galleryFor(images: List<ProductImage>, color: String?): List<ProductImage> {
+        val colorImages = images.filter { color != null && it.color == color }
+        val sharedImages = images.filter { it.color == null }
+        val candidates = if (colorImages.isEmpty() && sharedImages.isEmpty()) {
+            images
+        } else {
+            colorImages + sharedImages
+        }
+
+        val seenUrls = HashSet<String>(candidates.size)
+        return candidates.filter { seenUrls.add(it.url) }
+    }
+
     private fun computeUiState(
         product: ProductDetail,
         selectedColor: String?,
@@ -234,6 +254,7 @@ class ProductDetailViewModel @Inject constructor(
             selectedVariant = selectedVariant,
             availableColors = availableColors,
             availableSizes = availableSizes,
+            galleryImages = galleryFor(product.images, selectedColor),
             stock = stock,
             isOutOfStock = isOutOfStock,
             isCtaEnabled = isCtaEnabled,

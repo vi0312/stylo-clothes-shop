@@ -67,6 +67,13 @@ export const productImageParamsSchema = z.object({
 
 export type ProductImageParams = z.infer<typeof productImageParamsSchema>
 
+export const patchProductImageSchema = z.strictObject({
+  /** `null` clears the colour and makes the image shared by every colour. */
+  color: z.string().trim().min(1).max(40).nullable(),
+})
+
+export type PatchProductImageInput = z.infer<typeof patchProductImageSchema>
+
 // ─── Admin ───────────────────────────────────────────────────────────────
 
 export const adminListQuerySchema = z

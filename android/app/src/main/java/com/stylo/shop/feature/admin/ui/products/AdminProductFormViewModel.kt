@@ -79,6 +79,7 @@ data class AdminProductFormUiState(
     val isDeletingVariant: Boolean = false,
     val confirmDeleteImage: AdminProductImage? = null,
     val isDeletingImage: Boolean = false,
+    val imageColorUpdating: Long? = null,
     val showDeleteProduct: Boolean = false,
     val isDeletingProduct: Boolean = false,
     val deleted: Boolean = false,
@@ -525,6 +526,32 @@ class AdminProductFormViewModel @Inject constructor(
 
     fun onImageReadFailed() {
         emit(UiEffect.ShowMessageRes(R.string.admin_image_upload_failed))
+    }
+
+    fun onImageColorSelected(image: AdminProductImage, color: String?) {
+        val state = _uiState.value
+        val productId = state.productId ?: return
+        if (image.color == color || state.imageColorUpdating != null) return
+
+        _uiState.update { it.copy(imageColorUpdating = image.id) }
+        viewModelScope.launch {
+            when (val result = repository.updateImageColor(productId, image.id, color)) {
+                is ApiResult.Success -> {
+                    _uiState.update { current ->
+                        current.copy(
+                            images = current.images
+                                .map { if (it.id == result.data.id) result.data else it }
+                                .sortedBy { it.position },
+                            imageColorUpdating = null,
+                        )
+                    }
+                }
+                is ApiResult.Failure -> {
+                    _uiState.update { it.copy(imageColorUpdating = null) }
+                    emit(UiEffect.ShowError(result.error))
+                }
+            }
+        }
     }
 
     fun requestDeleteImage(image: AdminProductImage) {

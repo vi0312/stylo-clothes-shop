@@ -221,4 +221,123 @@ describe('admin product images', () => {
     expect(response.body.error.details[0].field).toBe('image')
     expect(await prisma.productImage.count({ where: { productId } })).toBe(0)
   })
+
+  function patchColor(imageId: number, color: string | null, targetProductId = productId) {
+    return request(app)
+      .patch(`/api/v1/admin/products/${targetProductId}/images/${imageId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ color })
+  }
+
+  it('assigns a variant colour, canonicalises it and exposes it in both details', async () => {
+    const product = await createProduct({
+      variants: [
+        { sku: 'COLOR-S-DEN', size: 'S', color: 'Đen', price: 100_000, stock: 5 },
+        { sku: 'COLOR-S-TRANG', size: 'S', color: 'Trắng', price: 100_000, stock: 5 },
+      ],
+    })
+    const image = await upload('black.png', 'image/png', tinyPng, product.id)
+
+    const patched = await patchColor(image.body.id, '  đen  ', product.id)
+
+    expect(patched.status).toBe(200)
+    expect(patched.body).toEqual({
+      id: image.body.id,
+      url: image.body.url,
+      color: 'Đen',
+      position: 0,
+    })
+
+    const adminDetail = await request(app)
+      .get(`/api/v1/admin/products/${product.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(adminDetail.body.images[0].color).toBe('Đen')
+
+    const storefrontDetail = await request(app).get(`/api/v1/products/${product.id}`)
+    expect(storefrontDetail.body.images[0].color).toBe('Đen')
+  })
+
+  it('rejects a colour that no variant uses', async () => {
+    const image = await upload('black.png', 'image/png', tinyPng)
+
+    const response = await patchColor(image.body.id, 'Xanh')
+
+    expect(response.status).toBe(400)
+    expect(response.body.error.code).toBe('VALIDATION_FAILED')
+    expect(response.body.error.details).toEqual([
+      { field: 'color', message: 'Color must match one of the product variant colors' },
+    ])
+  })
+
+  it('allows exactly one image per colour and clears it back to the shared image', async () => {
+    const first = await upload('first.png', 'image/png', tinyPng)
+    const second = await upload('second.png', 'image/png', tinyPng)
+
+    expect((await patchColor(first.body.id, 'Đen')).status).toBe(200)
+
+    const duplicate = await patchColor(second.body.id, 'Đen')
+    expect(duplicate.status).toBe(409)
+    expect(duplicate.body.error.code).toBe('IMAGE_COLOR_TAKEN')
+
+    const cleared = await patchColor(first.body.id, null)
+    expect(cleared.status).toBe(200)
+    expect(cleared.body.color).toBeNull()
+    expect(cleared.body.position).toBe(0)
+  })
+
+  it('returns 404 when the image belongs to another product', async () => {
+    const image = await upload('photo.png', 'image/png', tinyPng)
+    const otherProduct = await createProduct()
+
+    const response = await patchColor(image.body.id, 'Đen', otherProduct.id)
+
+    expect(response.status).toBe(404)
+    expect(response.body.error.code).toBe('NOT_FOUND')
+    const stored = await prisma.productImage.findUnique({ where: { id: image.body.id } })
+    expect(stored?.color).toBeNull()
+  })
+
+  it('keeps a shared file until the last row pointing at it is gone', async () => {
+    const first = await upload('shared-a.png', 'image/png', tinyPng)
+    const second = await upload('shared-b.png', 'image/png', tinyPng)
+    await prisma.productImage.update({
+      where: { id: second.body.id },
+      data: { url: first.body.url },
+    })
+
+    const sharedPath = uploadedFilePath(first.body.url)
+    expect(existsSync(sharedPath)).toBe(true)
+
+    const firstDelete = await request(app)
+      .delete(`/api/v1/admin/products/${productId}/images/${second.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(firstDelete.status).toBe(204)
+    expect(existsSync(sharedPath)).toBe(true)
+
+    const lastDelete = await request(app)
+      .delete(`/api/v1/admin/products/${productId}/images/${first.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(lastDelete.status).toBe(204)
+    expect(existsSync(sharedPath)).toBe(false)
+  })
+
+  it('uses the shared image as cover even when a colour image comes first', async () => {
+    const product = await createProduct({
+      variants: [{ sku: 'COVER-S-DEN', size: 'S', color: 'Đen', price: 100_000, stock: 5 }],
+      images: [
+        { url: '/uploads/products/colour.png', position: 0, color: 'Đen' },
+        { url: '/uploads/products/shared.png', position: 1, color: null },
+      ],
+    })
+
+    const storefront = await request(app).get('/api/v1/products?limit=100')
+    const card = storefront.body.items.find((item: { id: number }) => item.id === product.id)
+    expect(card.coverUrl).toBe('/uploads/products/shared.png')
+
+    const adminList = await request(app)
+      .get('/api/v1/admin/products?limit=100')
+      .set('Authorization', `Bearer ${adminToken}`)
+    const summary = adminList.body.items.find((item: { id: number }) => item.id === product.id)
+    expect(summary.coverUrl).toBe('/uploads/products/shared.png')
+  })
 })

@@ -11,8 +11,8 @@ export const cartInclude = {
           product: {
             include: {
               images: {
-                where: { position: 0 },
-                select: { url: true },
+                orderBy: { position: 'asc' as const },
+                select: { url: true, color: true, position: true },
               },
             },
           },
@@ -29,8 +29,8 @@ export const variantForCartInclude = {
   product: {
     include: {
       images: {
-        where: { position: 0 },
-        select: { url: true },
+        orderBy: { position: 'asc' as const },
+        select: { url: true, color: true, position: true },
       },
     },
   },

@@ -1,5 +1,6 @@
 import { badRequest, conflict, notFound } from '../../utils/errors.js'
 import { MAX_PRODUCT_IMAGES } from './catalog.constants.js'
+import { productCoverUrl } from '../../lib/productImages.js'
 import {
   deleteUploadedFiles,
   detectImageExtension,
@@ -202,6 +203,27 @@ function isUniqueKeyError(
 
 // ─── Products ────────────────────────────────────────────────────────────
 
+/** Stores the variant's own spelling so the app can match images and swatches by string. */
+function canonicalVariantColor(
+  variants: readonly { color: string }[],
+  color: string,
+): string | null {
+  const exact = variants.find((variant) => variant.color === color)
+  if (exact) {
+    return exact.color
+  }
+  const wanted = color.toLowerCase()
+  return variants.find((variant) => variant.color.toLowerCase() === wanted)?.color ?? null
+}
+
+function isDuplicateEntry(error: unknown): boolean {
+  if (error === null || typeof error !== 'object' || !('code' in error)) {
+    return false
+  }
+  const code = error.code
+  return code === 'P2002' || code === 'ER_DUP_ENTRY'
+}
+
 export function mapAdminVariant(variant: AdminVariantRow): AdminVariantDto {
   return {
     id: variant.id,
@@ -226,7 +248,12 @@ function toAdminProductDetail(product: ProductRow): AdminProductDetail {
     status: product.status,
     category: { id: product.category.id, name: product.category.name },
     brand: { id: product.brand.id, name: product.brand.name },
-    images: product.images.map((i) => ({ id: i.id, url: i.url, position: i.position })),
+    images: product.images.map((i) => ({
+      id: i.id,
+      url: i.url,
+      color: i.color,
+      position: i.position,
+    })),
     variants: product.variants.map(mapAdminVariant),
     minPrice: prices.length > 0 ? Math.min(...prices) : null,
     maxPrice: prices.length > 0 ? Math.max(...prices) : null,
@@ -245,7 +272,7 @@ function toAdminProductSummary(product: AdminProductSummaryRow): AdminProductSum
     status: product.status,
     category: product.category,
     brand: product.brand,
-    coverUrl: product.images[0]?.url ?? null,
+    coverUrl: productCoverUrl(product.images),
     ...stats,
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
@@ -391,7 +418,48 @@ export async function removeProductImage(productId: number, imageId: number): Pr
     throw notFound('NOT_FOUND', `Image ${imageId} not found for product ${productId}`)
   }
 
-  deleteUploadedFiles([image.url])
+  // A shared image (seeded files are reused by every colour) must outlive its other rows.
+  if ((await repository.countProductImagesByUrl(image.url)) === 0) {
+    deleteUploadedFiles([image.url])
+  }
+}
+
+export async function setProductImageColor(
+  productId: number,
+  imageId: number,
+  color: string | null,
+): Promise<ProductImageDto> {
+  const product = await repository.findAdminProductDetail(productId)
+  if (!product) {
+    throw notFound('NOT_FOUND', `Product ${productId} not found`)
+  }
+  if (!product.images.some((image) => image.id === imageId)) {
+    throw notFound('NOT_FOUND', `Image ${imageId} not found for product ${productId}`)
+  }
+
+  const canonicalColor = color === null ? null : canonicalVariantColor(product.variants, color)
+  if (color !== null && canonicalColor === null) {
+    throw badRequest(
+      'VALIDATION_FAILED',
+      `Color "${color}" is not used by any variant of this product`,
+      [{ field: 'color', message: 'Color must match one of the product variant colors' }],
+    )
+  }
+
+  try {
+    const updated = await repository.updateProductImageColor(productId, imageId, canonicalColor)
+    if (!updated) {
+      throw notFound('NOT_FOUND', `Image ${imageId} not found for product ${productId}`)
+    }
+    return updated
+  } catch (error) {
+    if (isDuplicateEntry(error)) {
+      throw conflict('IMAGE_COLOR_TAKEN', `The color "${canonicalColor}" already has an image`, {
+        color: canonicalColor,
+      })
+    }
+    throw error
+  }
 }
 
 // ─── Variants ────────────────────────────────────────────────────────────

@@ -26,7 +26,7 @@ export interface AdminProductSummaryRow {
   status: CatalogStatus
   category: { id: number; name: string }
   brand: { id: number; name: string }
-  images: { url: string }[]
+  images: { url: string; color: string | null; position: number }[]
   variants: { price: number; stock: number }[]
   createdAt: Date
   updatedAt: Date
@@ -70,7 +70,10 @@ export function listAdminProducts(
       include: {
         category: { select: { id: true, name: true } },
         brand: { select: { id: true, name: true } },
-        images: { where: { position: 0 }, select: { url: true } },
+        images: {
+          orderBy: { position: 'asc' as const },
+          select: { url: true, color: true, position: true },
+        },
         variants: { select: { price: true, stock: true } },
       },
       orderBy: catalogOrderBy(query.sort),
@@ -306,6 +309,7 @@ export async function deleteProduct(id: number): Promise<string[]> {
 export interface ProductImageRow {
   id: number
   url: string
+  color: string | null
   position: number
 }
 
@@ -346,7 +350,7 @@ export function insertProductImage(
 
     const image = await tx.productImage.create({
       data: { productId, url, position },
-      select: { id: true, url: true, position: true },
+      select: { id: true, url: true, color: true, position: true },
     })
     return { status: 'created' as const, image }
   })
@@ -356,6 +360,30 @@ export function findProductImage(productId: number, imageId: number) {
   return prisma.productImage.findFirst({
     where: { id: imageId, productId },
     select: { id: true, url: true },
+  })
+}
+
+/** The same file can back several rows (shared seed image), so deletion must count refs first. */
+export function countProductImagesByUrl(url: string): Promise<number> {
+  return prisma.productImage.count({ where: { url } })
+}
+
+export async function updateProductImageColor(
+  productId: number,
+  imageId: number,
+  color: string | null,
+): Promise<ProductImageRow | null> {
+  const result = await prisma.productImage.updateMany({
+    where: { id: imageId, productId },
+    data: { color },
+  })
+  if (result.count === 0) {
+    return null
+  }
+
+  return prisma.productImage.findUnique({
+    where: { id: imageId },
+    select: { id: true, url: true, color: true, position: true },
   })
 }
 

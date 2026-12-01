@@ -18,6 +18,10 @@ import com.stylo.shop.feature.admin.model.UpdateProductInput
 import com.stylo.shop.feature.admin.model.UpdateTaxonomyInput
 import com.stylo.shop.feature.admin.model.UpdateVariantInput
 import javax.inject.Inject
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -36,6 +40,7 @@ interface AdminCatalogRepository {
 
     suspend fun uploadImage(productId: Long, image: ImageUpload): ApiResult<AdminProductImage>
     suspend fun deleteImage(productId: Long, imageId: Long): ApiResult<Unit>
+    suspend fun updateImageColor(productId: Long, imageId: Long, color: String?): ApiResult<AdminProductImage>
 
     suspend fun listCategories(query: AdminTaxonomyQuery): ApiResult<Paginated<AdminTaxonomy>>
     suspend fun createCategory(input: CreateTaxonomyInput): ApiResult<AdminTaxonomy>
@@ -148,6 +153,18 @@ class DefaultAdminCatalogRepository @Inject constructor(
 
     override suspend fun deleteImage(productId: Long, imageId: Long): ApiResult<Unit> = apiCall {
         api.deleteImage(productId, imageId)
+    }
+
+    override suspend fun updateImageColor(
+        productId: Long,
+        imageId: Long,
+        color: String?,
+    ): ApiResult<AdminProductImage> = apiCall {
+        // The shared Json drops Kotlin nulls, so a clear must travel as an explicit JSON null.
+        val body = buildJsonObject {
+            put("color", color?.let(::JsonPrimitive) ?: JsonNull)
+        }
+        api.updateImageColor(productId, imageId, body).toAdminImage()
     }
 
     override suspend fun listCategories(

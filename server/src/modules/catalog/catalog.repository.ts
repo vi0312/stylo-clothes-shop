@@ -2,6 +2,7 @@ import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { Prisma } from '../../generated/prisma/client.js'
 import { prisma } from '../../lib/prisma.js'
+import { productCoverUrl } from '../../lib/productImages.js'
 import { getEnv } from '../../config/env.js'
 import type { CatalogStatus } from '../../generated/prisma/client.js'
 import type {
@@ -147,8 +148,8 @@ export async function findProductsForCards(ids: number[]): Promise<ProductCard[]
       category: { select: { id: true, name: true } },
       brand: { select: { id: true, name: true } },
       images: {
-        where: { position: 0 },
-        select: { url: true },
+        orderBy: { position: 'asc' },
+        select: { url: true, color: true, position: true },
       },
       variants: {
         where: { stock: { gt: 0 } },
@@ -167,7 +168,7 @@ export async function findProductsForCards(ids: number[]): Promise<ProductCard[]
     cards.push({
       id: product.id,
       name: product.name,
-      coverUrl: product.images[0]?.url ?? null,
+      coverUrl: productCoverUrl(product.images),
       minPrice: inStockPrices.length > 0 ? Math.min(...inStockPrices) : null,
       maxPrice: inStockPrices.length > 0 ? Math.max(...inStockPrices) : null,
       category: { id: product.category.id, name: product.category.name },
@@ -185,7 +186,7 @@ export async function findProductDetailById(id: number): Promise<ProductDetail |
       brand: { select: { id: true, name: true } },
       images: {
         orderBy: { position: 'asc' },
-        select: { id: true, url: true, position: true },
+        select: { id: true, url: true, color: true, position: true },
       },
       variants: {
         orderBy: { id: 'asc' },

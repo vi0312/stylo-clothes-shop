@@ -14,6 +14,7 @@ import {
   adminVariantSearchQuerySchema,
   patchBrandSchema,
   patchCategorySchema,
+  patchProductImageSchema,
   patchProductSchema,
   patchVariantSchema,
   productImageParamsSchema,
@@ -180,6 +181,16 @@ adminCatalogRouter.post(
     const params = parseParams(productParamsSchema, request)
     const image = await adminService.addProductImage(params.id, request.file)
     response.status(201).json(image)
+  },
+)
+
+adminCatalogRouter.patch(
+  '/admin/products/:id/images/:imageId',
+  requirePermission('PRODUCT_WRITE'),
+  async (request, response) => {
+    const params = parseParams(productImageParamsSchema, request)
+    const input = parseBody(patchProductImageSchema, request)
+    response.json(await adminService.setProductImageColor(params.id, params.imageId, input.color))
   },
 )
 

@@ -35,6 +35,8 @@ interface SeedCatalogProduct {
   brand: string
   status?: CatalogStatus
   image: string
+  /** Demo-only per-colour photos; colours without an entry keep the shared `image`. */
+  colorImages?: Record<string, string>
   variants: SeedVariant[]
 }
 
@@ -325,7 +327,10 @@ function copySeedImages(): void {
   mkdirSync(uploadDir, { recursive: true })
 
   for (const product of PRODUCTS) {
-    copyFileSync(path.join(assetsDir, product.image), path.join(uploadDir, product.image))
+    const files = new Set([product.image, ...Object.values(product.colorImages ?? {})])
+    for (const file of files) {
+      copyFileSync(path.join(assetsDir, file), path.join(uploadDir, file))
+    }
   }
 }
 
@@ -454,9 +459,30 @@ export async function seed(): Promise<void> {
       })
     }
 
+    // Every colour keeps the shared photo unless the snapshot ships a dedicated colour file;
+    // rows may share a URL, which is why image deletion counts references before unlinking.
+    const url = imageUrl(entry.image)
+    const colors: string[] = []
+    const seenColors = new Set<string>()
+    for (const variant of entry.variants) {
+      const key = variant.color.toLowerCase()
+      if (!seenColors.has(key)) {
+        seenColors.add(key)
+        colors.push(variant.color)
+      }
+    }
+
     await prisma.productImage.deleteMany({ where: { productId: product.id } })
-    await prisma.productImage.create({
-      data: { productId: product.id, position: 0, url: imageUrl(entry.image) },
+    await prisma.productImage.createMany({
+      data: [
+        { productId: product.id, position: 0, url, color: null },
+        ...colors.map((color, index) => ({
+          productId: product.id,
+          position: index + 1,
+          url: imageUrl(entry.colorImages?.[color] ?? entry.image),
+          color,
+        })),
+      ],
     })
 
     for (const variant of entry.variants) {

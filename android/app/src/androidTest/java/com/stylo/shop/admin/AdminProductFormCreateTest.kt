@@ -154,6 +154,13 @@ private class RecordingCatalogRepository : AdminCatalogRepository {
     override suspend fun deleteImage(productId: Long, imageId: Long): ApiResult<Unit> =
         ApiResult.Success(Unit)
 
+    override suspend fun updateImageColor(
+        productId: Long,
+        imageId: Long,
+        color: String?,
+    ): ApiResult<AdminProductImage> =
+        ApiResult.Success(AdminProductImage(id = imageId, url = "/uploads/1.jpg", color = color, position = 0))
+
     override suspend fun listCategories(
         query: AdminTaxonomyQuery,
     ): ApiResult<Paginated<AdminTaxonomy>> = ApiResult.Success(

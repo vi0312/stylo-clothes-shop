@@ -17,6 +17,9 @@
       "brand": "Stylo",
       "status": "ACTIVE",
       "image": "p1671.jpg",
+      "colorImages": {
+        "Trắng": "p1671_white.png"
+      },
       "variants": [
         {
           "size": "S",
@@ -9761,6 +9764,9 @@
       "brand": "Urban Viet",
       "status": "ACTIVE",
       "image": "p7514.jpg",
+      "colorImages": {
+        "Xanh olive": "p7514_olive.png"
+      },
       "variants": [
         {
           "size": "28",
@@ -11451,6 +11457,10 @@
       "brand": "Stylo",
       "status": "ACTIVE",
       "image": "p20209.jpg",
+      "colorImages": {
+        "Xám": "p20209_gray.png",
+        "Trắng": "p20209_white.png"
+      },
       "variants": [
         {
           "size": "S",

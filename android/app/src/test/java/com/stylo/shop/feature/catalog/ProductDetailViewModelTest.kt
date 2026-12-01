@@ -10,6 +10,7 @@ import com.stylo.shop.core.ui.UiState
 import com.stylo.shop.feature.catalog.model.BrandItem
 import com.stylo.shop.feature.catalog.model.CategoryItem
 import com.stylo.shop.feature.catalog.model.ProductDetail
+import com.stylo.shop.feature.catalog.model.ProductImage
 import com.stylo.shop.feature.catalog.model.ProductVariant
 import com.stylo.shop.feature.catalog.ui.ProductDetailEffect
 import com.stylo.shop.feature.catalog.ui.ProductDetailViewModel
@@ -30,13 +31,14 @@ fun sampleProductDetail(
         ProductVariant(id = 2, sku = "M-BLK", size = "M", color = "Đen", price = 199_000, stock = 0),
         ProductVariant(id = 3, sku = "L-WHT", size = "L", color = "Trắng", price = 209_000, stock = 2),
     ),
+    images: List<ProductImage> = emptyList(),
 ) = ProductDetail(
     id = id,
     name = "Áo thun basic",
     description = "Áo cotton mềm",
     category = CategoryItem(id = 1, name = "Áo"),
     brand = BrandItem(id = 1, name = "Stylo"),
-    images = emptyList(),
+    images = images,
     variants = variants,
     minPrice = 199_000,
     maxPrice = 209_000,
@@ -262,5 +264,69 @@ class ProductDetailViewModelTest {
         }
 
         assertFalse(viewModel.uiState.value.isAddingToCart)
+    }
+
+    @Test
+    fun galleryShowsTheSelectedColourImageThenSharedImages() = runTest {
+        val repo = FakeCatalogRepository().apply {
+            getDetailResult = {
+                ApiResult.Success(
+                    sampleProductDetail(
+                        images = listOf(
+                            ProductImage(id = 1, url = "/uploads/den.jpg", color = "Đen", position = 0),
+                            ProductImage(id = 2, url = "/uploads/shared.jpg", color = null, position = 1),
+                            ProductImage(id = 3, url = "/uploads/trang.jpg", color = "Trắng", position = 2),
+                        ),
+                    ),
+                )
+            }
+        }
+        val savedState = SavedStateHandle(mapOf("productId" to 1L))
+        val viewModel = ProductDetailViewModel(repo, FakeCartRepository(), savedState)
+        dispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            listOf("/uploads/den.jpg", "/uploads/shared.jpg"),
+            viewModel.uiState.value.galleryImages.map { it.url },
+        )
+
+        viewModel.onSelectColor("Trắng")
+
+        assertEquals(
+            listOf("/uploads/trang.jpg", "/uploads/shared.jpg"),
+            viewModel.uiState.value.galleryImages.map { it.url },
+        )
+    }
+
+    @Test
+    fun galleryCollapsesTheSameFileSharedByColourAndSharedRows() = runTest {
+        val repo = FakeCatalogRepository().apply {
+            getDetailResult = {
+                ApiResult.Success(
+                    sampleProductDetail(
+                        variants = listOf(
+                            ProductVariant(
+                                id = 1,
+                                sku = "S-BLK",
+                                size = "S",
+                                color = "Đen",
+                                price = 199_000,
+                                stock = 10,
+                            ),
+                        ),
+                        images = listOf(
+                            ProductImage(id = 1, url = "/uploads/same.jpg", color = "Đen", position = 0),
+                            ProductImage(id = 2, url = "/uploads/same.jpg", color = null, position = 1),
+                        ),
+                    ),
+                )
+            }
+        }
+        val savedState = SavedStateHandle(mapOf("productId" to 1L))
+        val viewModel = ProductDetailViewModel(repo, FakeCartRepository(), savedState)
+        dispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.galleryImages.size)
+        assertEquals("/uploads/same.jpg", viewModel.uiState.value.galleryImages.single().url)
     }
 }

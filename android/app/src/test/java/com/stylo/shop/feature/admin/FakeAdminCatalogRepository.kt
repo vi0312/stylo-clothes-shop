@@ -88,6 +88,17 @@ class FakeAdminCatalogRepository : AdminCatalogRepository {
         ApiResult.Success(AdminProductImage(id = 1, url = "/uploads/products/a.jpg", position = 0))
     }
     var deleteImageResult: ApiResult<Unit> = ApiResult.Success(Unit)
+    var updateImageColorResult: (Long, Long, String?) -> ApiResult<AdminProductImage> =
+        { _, imageId, color ->
+            ApiResult.Success(
+                AdminProductImage(
+                    id = imageId,
+                    url = "/uploads/products/a.jpg",
+                    color = color,
+                    position = 0,
+                ),
+            )
+        }
 
     var categoriesResult: ApiResult<Paginated<AdminTaxonomy>> = ApiResult.Success(
         Paginated(items = listOf(sampleTaxonomy(id = 1, name = "Áo")), page = 1, limit = 20, total = 1),
@@ -167,6 +178,12 @@ class FakeAdminCatalogRepository : AdminCatalogRepository {
 
     override suspend fun deleteImage(productId: Long, imageId: Long): ApiResult<Unit> =
         deleteImageResult
+
+    override suspend fun updateImageColor(
+        productId: Long,
+        imageId: Long,
+        color: String?,
+    ): ApiResult<AdminProductImage> = updateImageColorResult(productId, imageId, color)
 
     override suspend fun listCategories(
         query: AdminTaxonomyQuery,

@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js'
+import { productImageUrlFor } from '../../lib/productImages.js'
 import { shippingFeeFor } from '../../lib/shipping.js'
 import { conflict, notFound } from '../../utils/errors.js'
 import { emptyCart, type CartDto, type CartItemDto } from './cart.dto.js'
@@ -15,7 +16,7 @@ function toCartDto(cart: repository.CartRow): CartDto {
       sku: item.variant.sku,
       productId: product.id,
       productName: product.name,
-      imageUrl: product.images[0]?.url ?? null,
+      imageUrl: productImageUrlFor(product.images, item.variant.color),
       size: item.variant.size,
       color: item.variant.color,
       unitPrice,

@@ -23,6 +23,7 @@ data class ProductCard(
 data class ProductImage(
     val id: Long,
     val url: String,
+    val color: String? = null,
     val position: Int,
 )
 

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -182,6 +183,7 @@ fun AdminProductFormScreen(
                     onRetryImage = viewModel::retryImage,
                     onDismissFailedImage = viewModel::dismissFailedImage,
                     onRequestDeleteImage = viewModel::requestDeleteImage,
+                    onImageColorSelected = viewModel::onImageColorSelected,
                     onRequestDeleteProduct = viewModel::requestDeleteProduct,
                     onOpenReceipt = onOpenReceipt,
                 )
@@ -253,6 +255,7 @@ private fun ProductFormContent(
     onRetryImage: () -> Unit,
     onDismissFailedImage: () -> Unit,
     onRequestDeleteImage: (AdminProductImage) -> Unit,
+    onImageColorSelected: (AdminProductImage, String?) -> Unit,
     onRequestDeleteProduct: () -> Unit,
     onOpenReceipt: () -> Unit,
 ) {
@@ -368,12 +371,15 @@ private fun ProductFormContent(
 
             ImagesSection(
                 images = state.images,
+                variantColors = state.variants.map { it.color }.distinct(),
+                updatingImageId = state.imageColorUpdating,
                 uploading = state.imageUploading,
                 hasFailedImage = state.failedImage != null,
                 onPickImage = onPickImage,
                 onRetry = onRetryImage,
                 onDismissFailed = onDismissFailedImage,
                 onRequestDeleteImage = onRequestDeleteImage,
+                onImageColorSelected = onImageColorSelected,
             )
 
             VariantsSection(
@@ -463,66 +469,80 @@ private fun TaxonomyDropdown(
 @Composable
 private fun ImagesSection(
     images: List<AdminProductImage>,
+    variantColors: List<String>,
+    updatingImageId: Long?,
     uploading: Boolean,
     hasFailedImage: Boolean,
     onPickImage: () -> Unit,
     onRetry: () -> Unit,
     onDismissFailed: () -> Unit,
     onRequestDeleteImage: (AdminProductImage) -> Unit,
+    onImageColorSelected: (AdminProductImage, String?) -> Unit,
 ) {
+    // Shared images win the cover slot; a product made only of colour images falls back to the first.
+    val coverId = images.firstOrNull { it.color == null }?.id ?: images.firstOrNull()?.id
     StyloCard(title = stringResource(R.string.admin_product_section_images)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(images, key = { it.id }) { image ->
-                Box(
-                    modifier = Modifier
-                        .width(96.dp)
-                        .aspectRatio(3f / 4f)
-                        .clip(MaterialTheme.shapes.medium),
-                ) {
-                    val url = ApiClient.absoluteUrl(BuildConfig.API_BASE_URL, image.url)
-                    AsyncImage(
-                        model = url,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    if (image.position == 0) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                            shape = MaterialTheme.shapes.extraSmall,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(6.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.admin_image_cover),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f),
-                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                        shape = MaterialTheme.shapes.extraLarge,
+                Column(modifier = Modifier.width(96.dp)) {
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(4.dp),
+                            .fillMaxWidth()
+                            .aspectRatio(3f / 4f)
+                            .clip(MaterialTheme.shapes.medium),
                     ) {
-                        IconButton(
-                            onClick = { onRequestDeleteImage(image) },
-                            modifier = Modifier.size(48.dp),
+                        val url = ApiClient.absoluteUrl(BuildConfig.API_BASE_URL, image.url)
+                        AsyncImage(
+                            model = url,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (image.id == coverId) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                shape = MaterialTheme.shapes.extraSmall,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(6.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.admin_image_cover),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f),
+                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                            shape = MaterialTheme.shapes.extraLarge,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(4.dp),
                         ) {
-                            Icon(
-                                Icons.Filled.Delete,
-                                contentDescription = stringResource(
-                                    R.string.admin_image_delete_position,
-                                    image.position + 1,
-                                ),
-                                modifier = Modifier.size(18.dp),
-                            )
+                            IconButton(
+                                onClick = { onRequestDeleteImage(image) },
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(
+                                    Icons.Filled.Delete,
+                                    contentDescription = stringResource(
+                                        R.string.admin_image_delete_position,
+                                        image.position + 1,
+                                    ),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                         }
                     }
+
+                    ImageColorControl(
+                        image = image,
+                        variantColors = variantColors,
+                        updating = updatingImageId == image.id,
+                        onSelect = { onImageColorSelected(image, it) },
+                    )
                 }
             }
 
@@ -601,6 +621,87 @@ private fun ImagesSection(
             )
         }
     }
+}
+
+@Composable
+private fun ImageColorControl(
+    image: AdminProductImage,
+    variantColors: List<String>,
+    updating: Boolean,
+    onSelect: (String?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val orphan = image.color != null && image.color !in variantColors
+    val options = buildList<String?> {
+        add(null)
+        addAll(variantColors)
+        image.color?.takeIf { it !in variantColors }?.let { add(it) }
+    }
+
+    Box {
+        TextButton(
+            onClick = { expanded = true },
+            enabled = !updating,
+            contentPadding = PaddingValues(horizontal = 4.dp),
+        ) {
+            if (updating) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(12.dp),
+                    strokeWidth = 1.5.dp,
+                )
+            } else {
+                Text(
+                    text = imageColorLabel(image.color, variantColors),
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (orphan) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                val optionOrphan = option != null && option !in variantColors
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = imageColorLabel(option, variantColors),
+                            color = if (optionOrphan) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(option)
+                    },
+                )
+            }
+        }
+    }
+
+    if (orphan) {
+        Text(
+            text = stringResource(R.string.admin_image_color_orphan),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.error,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun imageColorLabel(color: String?, variantColors: List<String>): String = when {
+    color == null -> stringResource(R.string.admin_image_color_shared)
+    color !in variantColors -> stringResource(R.string.admin_image_color_orphan_option, color)
+    else -> color
 }
 
 @Composable

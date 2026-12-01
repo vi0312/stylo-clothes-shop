@@ -23,6 +23,7 @@ export interface ProductCard {
 export interface ProductImageDto {
   id: number
   url: string
+  color: string | null
   position: number
 }
 

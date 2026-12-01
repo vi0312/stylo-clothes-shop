@@ -240,4 +240,25 @@ class AdminProductFormViewModelTest {
 
         assertEquals(0, repository.uploadImageCalls)
     }
+
+    @Test
+    fun selectingImageColourUpdatesTheImage() = runTest {
+        val repository = FakeAdminCatalogRepository().apply {
+            productDetailResult = {
+                ApiResult.Success(
+                    sampleDetail(images = listOf(sampleImage(id = 3, position = 0))),
+                )
+            }
+        }
+        val viewModel = AdminProductFormViewModel(repository, editHandle(5))
+        dispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onImageColorSelected(viewModel.uiState.value.images.single(), "Trắng")
+        dispatcherRule.dispatcher.scheduler.advanceUntilIdle()
+
+        val image = viewModel.uiState.value.images.single()
+        assertEquals(3L, image.id)
+        assertEquals("Trắng", image.color)
+        assertNull(viewModel.uiState.value.imageColorUpdating)
+    }
 }

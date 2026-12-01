@@ -115,6 +115,23 @@ describe('cart', () => {
     expect(second.body.subtotal).toBe(597_000)
   })
 
+  it('shows the image of the variant colour instead of the cover', async () => {
+    const product = await createProduct({
+      images: [
+        { url: '/uploads/products/shared.jpg', position: 0, color: null },
+        { url: '/uploads/products/den.jpg', position: 1, color: 'Đen' },
+        { url: '/uploads/products/trang.jpg', position: 2, color: 'Trắng' },
+      ],
+      variants: [{ sku: 'IMG-DEN-M', size: 'M', color: 'Đen', price: 199_000, stock: 5 }],
+    })
+    const variant = product.variants[0]
+
+    const response = await addItem(customerToken, { variantId: variant.id, quantity: 1 })
+
+    expect(response.status).toBe(200)
+    expect(response.body.items[0].imageUrl).toBe('/uploads/products/den.jpg')
+  })
+
   it('quotes the flat shipping fee and waives it from the free threshold', async () => {
     const product = await createProduct({
       variants: [{ sku: 'AT-DEN-M', size: 'M', color: 'Đen', price: 200_000, stock: 5 }],

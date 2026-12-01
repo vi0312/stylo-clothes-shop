@@ -1,5 +1,6 @@
 package com.stylo.shop.feature.admin.data
 
+import kotlinx.serialization.json.JsonObject
 import okhttp3.MultipartBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -66,6 +67,13 @@ interface AdminCatalogApi {
         @Path("id") productId: Long,
         @Path("imageId") imageId: Long,
     )
+
+    @PATCH("admin/products/{id}/images/{imageId}")
+    suspend fun updateImageColor(
+        @Path("id") productId: Long,
+        @Path("imageId") imageId: Long,
+        @Body body: JsonObject,
+    ): AdminProductImageDto
 
     @GET("admin/categories")
     suspend fun listCategories(

@@ -49,6 +49,7 @@ data class AdminProductSummary(
 data class AdminProductImage(
     val id: Long,
     val url: String,
+    val color: String? = null,
     val position: Int,
 )
 

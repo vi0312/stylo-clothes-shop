@@ -35,6 +35,7 @@ data class AdminProductSummaryDto(
 data class AdminProductImageDto(
     val id: Long,
     val url: String,
+    val color: String? = null,
     val position: Int = 0,
 )
 
@@ -149,6 +150,7 @@ fun AdminProductSummaryDto.toAdminProductSummary() = AdminProductSummary(
 fun AdminProductImageDto.toAdminImage() = AdminProductImage(
     id = id,
     url = url,
+    color = color,
     position = position,
 )
 

@@ -29,7 +29,7 @@ export interface CreateProductOptions {
   categoryId?: number
   brandId?: number
   status?: CatalogStatus
-  images?: { url: string; position: number }[]
+  images?: { url: string; position: number; color?: string | null }[]
   variants?: {
     sku?: string
     size: string

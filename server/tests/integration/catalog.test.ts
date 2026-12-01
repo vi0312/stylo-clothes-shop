@@ -90,7 +90,7 @@ describe('GET /products', () => {
     expect(response.body.items[0].id).toBe(activeProduct.id)
   })
 
-  it('sets coverUrl to null if no image has position 0', async () => {
+  it('falls back to the first image when the product has no shared image', async () => {
     await createProduct({
       images: [{ url: '/uploads/products/side.jpg', position: 1 }],
       variants: [{ size: 'M', color: 'Đen', price: 150_000, stock: 2 }],
@@ -98,7 +98,7 @@ describe('GET /products', () => {
 
     const response = await request(app).get('/api/v1/products')
     expect(response.status).toBe(200)
-    expect(response.body.items[0].coverUrl).toBeNull()
+    expect(response.body.items[0].coverUrl).toBe('/uploads/products/side.jpg')
   })
 
   it('filters by accent-insensitive q matching product, brand or category name', async () => {
@@ -350,8 +350,8 @@ describe('GET /products/:id', () => {
       category: { id: category.id, name: 'Áo thun' },
       brand: { id: brand.id, name: 'Stylo' },
       images: [
-        { id: expect.any(Number), url: '/uploads/products/pos0.jpg', position: 0 },
-        { id: expect.any(Number), url: '/uploads/products/pos1.jpg', position: 1 },
+        { id: expect.any(Number), url: '/uploads/products/pos0.jpg', color: null, position: 0 },
+        { id: expect.any(Number), url: '/uploads/products/pos1.jpg', color: null, position: 1 },
       ],
       variants: [
         {

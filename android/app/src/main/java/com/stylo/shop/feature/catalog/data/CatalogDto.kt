@@ -38,6 +38,7 @@ data class ProductCardDto(
 data class ProductImageDto(
     val id: Long,
     val url: String,
+    val color: String? = null,
     val position: Int = 0,
 )
 
@@ -105,6 +106,7 @@ fun ProductCardDto.toModel() = ProductCard(
 fun ProductImageDto.toModel() = ProductImage(
     id = id,
     url = url,
+    color = color,
     position = position,
 )
 
