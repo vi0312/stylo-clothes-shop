@@ -15,6 +15,7 @@ Thuật ngữ dùng trong Stylo. Cột **Code** là tên dùng trong code, API v
 | Sản phẩm | `Product` | Mặt hàng trừu tượng, không bán trực tiếp | Có nhiều variant; ẩn bằng `status = INACTIVE`; xoá sản phẩm đã phát sinh đơn/phiếu nhập là xoá mềm qua `deletedAt` (xem ADR 0003) |
 | Variant | `ProductVariant` | Tổ hợp size × màu của một sản phẩm | Đơn vị bán và đơn vị tồn kho; unique theo `(product, size, color)` |
 | SKU | `sku` | Mã duy nhất của variant | Unique toàn hệ thống |
+| Ảnh sản phẩm | `ProductImage` | Một ảnh trong gallery của sản phẩm | `color` trống = ảnh chung hiện cho mọi màu; có `color` = ảnh riêng của đúng một màu, mỗi màu tối đa một ảnh |
 | Giá bán | `price` | Giá niêm yết của variant, VND | Số nguyên, không thập phân |
 | Tồn kho | `stock` | Số lượng còn bán được của một variant | Cột trên variant; mọi thay đổi kèm một `StockMovement` trong cùng transaction |
 | Phí vận chuyển | `shippingFee` | Khoản phẳng cộng vào tổng đơn | Một mức `SHIPPING_FEE` cho mọi đơn dưới ngưỡng miễn phí; snapshot trên `Order`, không phải cột suy ra |
@@ -66,6 +67,8 @@ không hardcode, và **không** để tên model (`Variant`, `size`, `color`) l�
 | `ProductVariant.size` | "Kích cỡ" (giá trị hiển thị nguyên: S, M, L, 39…) | PDP, giỏ, đơn, phiếu nhập | "Size" |
 | `ProductVariant.color` | "Màu sắc" (giá trị: Đen, Trắng…) | PDP, giỏ, đơn | "Màu" khi đứng một mình làm nhãn; "Color" |
 | `ProductVariant` đang chọn ở PDP | "Thêm {size} vào giỏ" trong CTA | PDP | "Thêm size S vào giỏ" (lẫn chữ "size"), "Thêm vào giỏ" chung chung |
+| `ProductImage.color` trống | "Ảnh chung" | Mục ảnh sản phẩm (admin) | "Ảnh mặc định", "Ảnh cho mọi màu" |
+| `ProductImage.color` có giá trị | tên màu (VD "Đen"); mồ côi: "{màu} (không còn biến thể)" | Mục ảnh sản phẩm (admin) | "Ảnh màu", "Tag màu" |
 | Số lượng mua trên PDP | "Số lượng" (nhãn stepper) | PDP | "Qty", "Số cái", ghép số lượng vào nhãn CTA |
 | `shippingFee` | "Phí vận chuyển"; 0 đồng → "Miễn phí" | Checkout, chi tiết đơn | "Ship", "Phí giao hàng" |
 | Tổng phải trả | "Tổng cộng" (`subtotal + shippingFee`); CTA "Đặt hàng · {tổng}" | Checkout | Dùng "Tạm tính" cho số đã gồm phí ship |
